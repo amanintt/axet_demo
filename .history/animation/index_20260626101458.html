@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Fable 5 Explorer</title>
+  <style>
+    :root {
+      --bg-1: #0f1226;
+      --bg-2: #1e2a57;
+      --panel: rgba(10, 15, 34, 0.82);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --text: #eef2ff;
+      --muted: #b7c0ea;
+      --accent: #7dd3fc;
+      --accent-2: #a78bfa;
+      --good: #86efac;
+      --warn: #fde68a;
+      --bad: #fca5a5;
+      --card: rgba(255, 255, 255, 0.06);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(125, 211, 252, 0.18), transparent 30%),
+        radial-gradient(circle at 85% 20%, rgba(167, 139, 250, 0.16), transparent 25%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      overflow: hidden;
+    }
+
+    .stars,
+    .stars::before,
+    .stars::after {
+      position: fixed;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
+        radial-gradient(circle at 30% 80%, rgba(255,255,255,0.6) 0 1px, transparent 2px),
+        radial-gradient(circle at 70% 30%, rgba(255,255,255,0.7) 0 1px, transparent 2px),
+        radial-gradient(circle at 90% 70%, rgba(255,255,255,0.5) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 55%, rgba(255,255,255,0.4) 0 1px, transparent 2px);
+      animation: drift 24s linear infinite;
+      opacity: 0.8;
+    }
+
+    .stars::before {
+      transform: scale(1.2);
+      opacity: 0.4;
+      animation-duration: 34s;
+    }
+
+    .stars::after {
+      transform: scale(1.45);
+      opacity: 0.3;
+      animation-duration: 46s;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(1100px, calc(100vw - 24px));
+      margin: 20px auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      min-height: 720px;
+    }
+
+    .badge {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(125, 211, 252, 0.1);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      padding: 8px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 0.95;
+      max-width: 10ch;
+    }
+
+    .subtitle {
+      margin: 14px 0 18px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.5;
+      max-width: 60ch;
+    }
+
+    .status-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0 24px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .stage {
+      position: relative;
+      min-height: 380px;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(125, 211, 252, 0.2), transparent 22%),
+        linear-gradient(180deg, rgba(27, 37, 78, 0.95), rgba(11, 18, 39, 0.95));
+      border: 1px solid rgba(255,255,255,0.08);
+      overflow: hidden;
+      padding: 18px;
+    }
+
+    .orbit {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, white, var(--accent));
+      box-shadow: 0 0 18px rgba(125, 211, 252, 0.8);
+      animation: orbit 10s linear infinite;
+    }
+
+    .orb:nth-child(2) {
+      background: radial-gradient(circle at 30% 30%, white, var(--accent-2));
+      box-shadow: 0 0 18px rgba(167, 139, 250, 0.8);
+      animation-duration: 13s;
+      animation-direction: reverse;
+    }
+
+    .orb:nth-child(3) {
+      width: 10px;
+      height: 10px;
+      animation-duration: 8s;
+      top: 26%;
+      left: 72%;
+    }
+
+    .mission {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .mission-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 16px;
+      border-radius: 18px;
+    }
+
+    .mission-kicker {
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .mission-question {
+      font-size: 24px;
+      line-height: 1.25;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    .mission-explain {
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .signal {
+      width: 100px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(125, 211, 252, 0.25), rgba(125, 211, 252, 0.06));
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      box-shadow: inset 0 0 30px rgba(125, 211, 252, 0.12);
+      font-size: 40px;
+    }
+
+    .choices {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .choice-btn,
+    .control-btn {
+      border: 0;
+      cursor: pointer;
+      border-radius: 18px;
+      font: inherit;
+      color: var(--text);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .choice-btn {
+      text-align: left;
+      padding: 16px 18px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.14);
+    }
+
+    .choice-btn:hover,
+    .choice-btn:focus-visible,
+    .control-btn:hover,
+    .control-btn:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.22);
+      outline: none;
+    }
+
+    .choice-btn.correct {
+      background: rgba(134, 239, 172, 0.16);
+      border-color: rgba(134, 239, 172, 0.5);
+    }
+
+    .choice-btn.wrong {
+      background: rgba(252, 165, 165, 0.14);
+      border-color: rgba(252, 165, 165, 0.44);
+    }
+
+    .choice-title {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .choice-copy {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .feedback {
+      min-height: 86px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted);
+      line-height: 1.5;
+      position: relative;
+      z-index: 1;
+    }
+
+    .feedback strong {
+      color: var(--text);
+    }
+
+    .controls {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .control-btn {
+      padding: 12px 18px;
+      background: linear-gradient(135deg, rgba(125, 211, 252, 0.22), rgba(167, 139, 250, 0.22));
+      border: 1px solid rgba(255,255,255,0.12);
+      font-weight: 700;
+    }
+
+    .control-btn.secondary {
+      background: rgba(255,255,255,0.08);
+    }
+
+    .sidebar {
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .card h2,
+    .card h3 {
+      margin: 0 0 10px;
+    }
+
+    .card p,
+    .card li {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .meter {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    .fact-list,
+    .timeline {
+      display: grid;
+      gap: 12px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .timeline li,
+    .fact-list li {
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .tiny {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .summary {
+      display: none;
+      gap: 12px;
+    }
+
+    .summary.show {
+      display: grid;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    @keyframes orbit {
+      0% { transform: translate(0, 0) scale(0.9); opacity: 0.9; }
+      25% { transform: translate(280px, 40px) scale(1.2); opacity: 1; }
+      50% { transform: translate(540px, 160px) scale(0.95); opacity: 0.85; }
+      75% { transform: translate(220px, 250px) scale(1.15); opacity: 1; }
+      100% { transform: translate(0, 0) scale(0.9); opacity: 0.9; }
+    }
+
+    @keyframes drift {
+      from { transform: translateY(0); }
+      to { transform: translateY(-18px); }
+    }
+
+    @media (max-width: 920px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+        margin: 12px auto 30px;
+      }
+
+      .hero {
+        min-height: auto;
+      }
+
+      .status-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .mission {
+        grid-template-columns: 1fr;
+      }
+
+      .signal {
+        width: 84px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <main class="app">
+    <section class="panel hero">
+      <div class="badge">Interactive explainer game</div>
+      <h1>Claude Fable 5 Explorer</h1>
+      <p class="subtitle">
+        Travel through five short missions to learn Claude Fable 5 as a story-driven system:
+        understanding, planning, tool use, safe execution, and clear final delivery.
+      </p>
+
+      <div class="status-bar">
+        <div class="stat">
+          <div class="stat-label">Mission</div>
+          <div class="stat-value"><span id="currentStep">1</span> / <span id="totalSteps">5</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="scoreValue">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Understanding</div>
+          <div class="stat-value" id="understandingValue">0%</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="orbit">
+          <div class="orb" style="top: 8%; left: 6%;"></div>
+          <div class="orb" style="top: 20%; left: 64%;"></div>
+          <div class="orb"></div>
+        </div>
+
+        <div class="mission">
+          <div class="mission-card">
+            <div class="mission-kicker" id="stepTheme">Step 1 • Understand the task</div>
+            <p class="mission-question" id="questionText"></p>
+            <p class="mission-explain" id="questionHint"></p>
+          </div>
+          <div class="signal" id="signalIcon">🧭</div>
+        </div>
+
+        <div class="choices" id="choices"></div>
+
+        <div class="feedback" id="feedback">
+          Pick the best action to begin the mission.
+        </div>
+
+        <div class="controls">
+          <button class="control-btn secondary" id="resetBtn" type="button">Restart</button>
+          <button class="control-btn" id="nextBtn" type="button" disabled>Next mission</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel sidebar">
+      <section class="card">
+        <div class="tiny">What this game teaches</div>
+        <h2>Claude Fable 5 in plain language</h2>
+        <p>
+          This game frames Claude Fable 5 as a workflow: first understand the request,
+          then make a plan, use tools carefully, verify what changed, and finish with a
+          crisp result.
+        </p>
+        <div class="meter"><span id="progressBar"></span></div>
+      </section>
+
+      <section class="card">
+        <div class="tiny">Five core lessons</div>
+        <ul class="timeline">
+          <li><strong>1. Understand:</strong> read context before acting.</li>
+          <li><strong>2. Plan:</strong> break work into clear steps.</li>
+          <li><strong>3. Use tools:</strong> choose the right tool for the job.</li>
+          <li><strong>4. Verify:</strong> check results after every action.</li>
+          <li><strong>5. Deliver:</strong> explain the outcome clearly.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="tiny">Knowledge gained</div>
+        <ul class="fact-list" id="factList">
+          <li>Finish missions to unlock key ideas.</li>
+        </ul>
+      </section>
+
+      <section class="card summary" id="summaryCard">
+        <div class="tiny">Run complete</div>
+        <h3>Mission summary</h3>
+        <p id="summaryText"></p>
+        <div class="pill-row" id="summaryPills"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const steps = [
+      {
+        theme: "Step 1 • Understand the task",
+        icon: "🧭",
+        fact: "Claude Fable 5 starts by understanding the user's goal and environment.",
+        question: "A user asks for a feature. What should Claude Fable 5 do first?",
+        hint: "The strongest first move is to absorb the request and context before making changes.",
+        choices: [
+          {
+            title: "Read the prompt, inspect context, and identify the real objective",
+            copy: "Understand what the user wants, what files exist, and what constraints matter.",
+            correct: true,
+            feedback: "Correct. Claude Fable 5 begins by building context so later actions are accurate."
+          },
+          {
+            title: "Immediately rewrite the biggest file in the project",
+            copy: "Move fast without checking what already exists.",
+            correct: false,
+            feedback: "Not ideal. Acting too early risks solving the wrong problem."
+          },
+          {
+            title: "Skip analysis and ask for implementation approval first",
+            copy: "Delay understanding until later.",
+            correct: false,
+            feedback: "Approval matters, but first Claude needs enough context to form a sound approach."
+          }
+        ]
+      },
+      {
+        theme: "Step 2 • Plan the route",
+        icon: "🗺️",
+        fact: "It breaks work into clear sequential steps instead of doing everything at once.",
+        question: "Why does Claude Fable 5 create a plan before implementation?",
+        hint: "A plan reduces confusion and turns a large job into manageable milestones.",
+        choices: [
+          {
+            title: "Because planning helps structure the task into logical steps",
+            copy: "This keeps the work focused and easier to verify.",
+            correct: true,
+            feedback: "Correct. Planning is how Claude Fable 5 stays organized and aligned with the goal."
+          },
+          {
+            title: "Because plans replace the need to test anything",
+            copy: "Once you have a plan, you can trust it blindly.",
+            correct: false,
+            feedback: "Not correct. Planning helps, but verification is still essential."
+          },
+          {
+            title: "Because the plan is more important than the final result",
+            copy: "The output no longer matters.",
+            correct: false,
+            feedback: "Incorrect. The plan serves the final result; it does not replace it."
+          }
+        ]
+      },
+      {
+        theme: "Step 3 • Choose the right tool",
+        icon: "🛠️",
+        fact: "Claude Fable 5 uses specific tools deliberately, one step at a time, based on the need.",
+        question: "What is the best tool behavior in Claude Fable 5?",
+        hint: "The model should select a tool that matches the exact need instead of guessing.",
+        choices: [
+          {
+            title: "Pick a fitting tool for the current step and wait for the result",
+            copy: "Each action should be informed by the previous one.",
+            correct: true,
+            feedback: "Correct. Tool use is iterative: choose carefully, run once, inspect the result, then continue."
+          },
+          {
+            title: "Use every tool at once to save time",
+            copy: "More actions always means more progress.",
+            correct: false,
+            feedback: "Incorrect. Parallel random actions increase the chance of mistakes and confusion."
+          },
+          {
+            title: "Avoid tools completely and invent file contents from memory",
+            copy: "Trust assumptions over evidence.",
+            correct: false,
+            feedback: "Not correct. Claude Fable 5 relies on evidence from tools when needed."
+          }
+        ]
+      },
+      {
+        theme: "Step 4 • Verify after each action",
+        icon: "🔎",
+        fact: "After every tool action, Claude Fable 5 checks what actually happened before proceeding.",
+        question: "Why is verification central to Claude Fable 5?",
+        hint: "The system is iterative: each step depends on confirmed results from the previous step.",
+        choices: [
+          {
+            title: "Because confirmed results prevent compounding mistakes",
+            copy: "Verification keeps later steps grounded in reality.",
+            correct: true,
+            feedback: "Correct. Checking results after each action is how Claude Fable 5 stays reliable."
+          },
+          {
+            title: "Because verification is only useful at the very end",
+            copy: "The rest of the process can be based on assumptions.",
+            correct: false,
+            feedback: "Incorrect. Waiting until the end can hide errors that spread through the workflow."
+          },
+          {
+            title: "Because verification makes planning unnecessary",
+            copy: "One replaces the other.",
+            correct: false,
+            feedback: "Not right. Planning and verification work together."
+          }
+        ]
+      },
+      {
+        theme: "Step 5 • Deliver a clear finish",
+        icon: "🚀",
+        fact: "The final response explains what was built or changed and leaves the user with a clear outcome.",
+        question: "What should the final delivery from Claude Fable 5 sound like?",
+        hint: "Think concise, factual, and clearly tied to the completed task.",
+        choices: [
+          {
+            title: "A direct summary of the result, what changed, and how to view it",
+            copy: "Clear, final, and grounded in the work completed.",
+            correct: true,
+            feedback: "Correct. Claude Fable 5 finishes with a clean summary that reflects verified work."
+          },
+          {
+            title: "A vague message with no description of the actual outcome",
+            copy: "Let the user guess what happened.",
+            correct: false,
+            feedback: "Incorrect. The user should not have to infer the result."
+          },
+          {
+            title: "An endless conversation that never resolves the task",
+            copy: "Keep talking instead of landing the work.",
+            correct: false,
+            feedback: "Not correct. Claude Fable 5 aims to complete the task decisively."
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      stepIndex: 0,
+      score: 0,
+      answered: false,
+      unlockedFacts: []
+    };
+
+    const currentStepEl = document.getElementById("currentStep");
+    const totalStepsEl = document.getElementById("totalSteps");
+    const scoreValueEl = document.getElementById("scoreValue");
+    const understandingValueEl = document.getElementById("understandingValue");
+    const progressBarEl = document.getElementById("progressBar");
+    const stepThemeEl = document.getElementById("stepTheme");
+    const questionTextEl = document.getElementById("questionText");
+    const questionHintEl = document.getElementById("questionHint");
+    const signalIconEl = document.getElementById("signalIcon");
+    const choicesEl = document.getElementById("choices");
+    const feedbackEl = document.getElementById("feedback");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const factListEl = document.getElementById("factList");
+    const summaryCardEl = document.getElementById("summaryCard");
+    const summaryTextEl = document.getElementById("summaryText");
+    const summaryPillsEl = document.getElementById("summaryPills");
+
+    totalStepsEl.textContent = steps.length;
+
+    function renderFacts() {
+      if (state.unlockedFacts.length === 0) {
+        factListEl.innerHTML = "<li>Finish missions to unlock key ideas.</li>";
+        return;
+      }
+
+      factListEl.innerHTML = state.unlockedFacts
+        .map((fact) => `<li>${fact}</li>`)
+        .join("");
+    }
+
+    function updateProgress() {
+      currentStepEl.textContent = Math.min(state.stepIndex + 1, steps.length);
+      scoreValueEl.textContent = state.score;
+      const percent = Math.round((state.unlockedFacts.length / steps.length) * 100);
+      understandingValueEl.textContent = percent + "%";
+      progressBarEl.style.width = percent + "%";
+    }
+
+    function renderStep() {
+      const step = steps[state.stepIndex];
+      state.answered = false;
+      nextBtn.disabled = true;
+      summaryCardEl.classList.remove("show");
+
+      stepThemeEl.textContent = step.theme;
+      questionTextEl.textContent = step.question;
+      questionHintEl.textContent = step.hint;
+      signalIconEl.textContent = step.icon;
+      feedbackEl.innerHTML = "Pick the best action to continue the mission.";
+
+      choicesEl.innerHTML = "";
+      step.choices.forEach((choice, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice-btn";
+        button.innerHTML = `
+          <span class="choice-title">${String.fromCharCode(65 + index)}. ${choice.title}</span>
+          <span class="choice-copy">${choice.copy}</span>
+        `;
+        button.addEventListener("click", () => handleChoice(index));
+        choicesEl.appendChild(button);
+      });
+
+      updateProgress();
+      renderFacts();
+    }
+
+    function handleChoice(index) {
+      if (state.answered) return;
+
+      const step = steps[state.stepIndex];
+      const buttons = [...choicesEl.querySelectorAll(".choice-btn")];
+      const selected = step.choices[index];
+      state.answered = true;
+
+      buttons.forEach((button, buttonIndex) => {
+        button.disabled = true;
+        const choice = step.choices[buttonIndex];
+        if (choice.correct) {
+          button.classList.add("correct");
+        }
+        if (buttonIndex === index && !choice.correct) {
+          button.classList.add("wrong");
+        }
+      });
+
+      if (selected.correct) {
+        state.score += 20;
+      } else {
+        state.score += 5;
+      }
+
+      if (!state.unlockedFacts.includes(step.fact)) {
+        state.unlockedFacts.push(step.fact);
+      }
+
+      feedbackEl.innerHTML = `<strong>${selected.correct ? "Success" : "Almost"}</strong> — ${selected.feedback}`;
+      nextBtn.disabled = false;
+      updateProgress();
+      renderFacts();
+
+      if (state.stepIndex === steps.length - 1) {
+        nextBtn.textContent = "View summary";
+      }
+    }
+
+    function renderSummary() {
+      const rating =
+        state.score === 100 ? "Perfect run" :
+        state.score >= 80 ? "Strong understanding" :
+        state.score >= 50 ? "Good start" :
+        "Needs another run";
+
+      summaryTextEl.textContent =
+        `You completed all five missions with a score of ${state.score}/100. ` +
+        `Result: ${rating}. The game showed that Claude Fable 5 works best when it understands first, ` +
+        `plans clearly, uses tools carefully, verifies every step, and ends with a crisp delivery.`;
+
+      summaryPillsEl.innerHTML = [
+        "Understand first",
+        "Plan sequentially",
+        "Use the right tool",
+        "Verify every action",
+        "Deliver clearly"
+      ].map((pill) => `<span class="pill">${pill}</span>`).join("");
+
+      summaryCardEl.classList.add("show");
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (!state.answered) return;
+
+      if (state.stepIndex < steps.length - 1) {
+        state.stepIndex += 1;
+        nextBtn.textContent = state.stepIndex === steps.length - 1 ? "Finish mission" : "Next mission";

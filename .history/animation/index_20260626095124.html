@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dancing Bears in the Forest</title>
+  <style>
+    :root {
+      --sky-top: #5fb4ff;
+      --sky-bottom: #d8f3ff;
+      --ground-top: #347a34;
+      --ground-bottom: #214f21;
+      --tree-dark: #183c1b;
+      --tree-mid: #245b29;
+      --tree-light: #2f7b38;
+      --bear-fur: #7a4e2d;
+      --bear-fur-dark: #5b371d;
+      --bear-belly: #c48d5d;
+      --shadow: rgba(0, 0, 0, 0.18);
+      --firefly: #fff7ae;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.32), transparent 18%),
+        radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.22), transparent 16%),
+        linear-gradient(to bottom, var(--sky-top), var(--sky-bottom) 58%, #c9f2ba 58%, #8ed081 68%, var(--ground-top) 68%, var(--ground-bottom) 100%);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .scene {
+      position: relative;
+      width: min(100vw, 1200px);
+      height: min(100vh, 760px);
+      overflow: hidden;
+      border-radius: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      background:
+        radial-gradient(circle at 50% 12%, rgba(255, 248, 197, 0.75), transparent 20%),
+        linear-gradient(to bottom, rgba(255,255,255,0.10), rgba(255,255,255,0));
+      isolation: isolate;
+    }
+
+    .sun {
+      position: absolute;
+      top: 60px;
+      right: 130px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fffbe8 0 30%, #ffe98d 55%, #ffd45a 72%, rgba(255, 212, 90, 0.25) 100%);
+      box-shadow: 0 0 50px rgba(255, 220, 100, 0.7);
+      animation: pulse 4s ease-in-out infinite;
+    }
+
+    .cloud {
+      position: absolute;
+      width: 170px;
+      height: 54px;
+      border-radius: 40px;
+      background: rgba(255, 255, 255, 0.85);
+      filter: blur(0.5px);
+      animation: drift linear infinite;
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+
+    .cloud::before {
+      width: 70px;
+      height: 70px;
+      left: 20px;
+      top: -26px;
+    }
+
+    .cloud::after {
+      width: 86px;
+      height: 86px;
+      right: 18px;
+      top: -35px;
+    }
+
+    .cloud.one {
+      top: 95px;
+      left: -180px;
+      animation-duration: 34s;
+    }
+
+    .cloud.two {
+      top: 150px;
+      left: -260px;
+      transform: scale(0.9);
+      opacity: 0.8;
+      animation-duration: 45s;
+      animation-delay: -12s;
+    }
+
+    .cloud.three {
+      top: 60px;
+      left: -320px;
+      transform: scale(0.7);
+      opacity: 0.7;
+      animation-duration: 54s;
+      animation-delay: -26s;
+    }
+
+    .mountains {
+      position: absolute;
+      inset: auto 0 170px 0;
+      height: 240px;
+    }
+
+    .mountain {
+      position: absolute;
+      bottom: 0;
+      width: 0;
+      height: 0;
+      border-left: 170px solid transparent;
+      border-right: 170px solid transparent;
+      border-bottom: 240px solid #5e7c91;
+      opacity: 0.75;
+    }
+
+    .mountain::after {
+      content: "";
+      position: absolute;
+      left: -55px;
+      top: 40px;
+      width: 0;
+      height: 0;
+      border-left: 55px solid transparent;
+      border-right: 75px solid transparent;
+      border-bottom: 95px solid rgba(255, 255, 255, 0.52);
+    }
+
+    .mountain.one { left: 20px; transform: scale(1.2); }
+    .mountain.two { left: 260px; opacity: 0.6; transform: scale(0.95); }
+    .mountain.three { right: 220px; transform: scale(1.1); }
+    .mountain.four { right: 10px; opacity: 0.68; transform: scale(0.88); }
+
+    .forest-back,
+    .forest-front {
+      position: absolute;
+      inset: auto 0 0 0;
+      pointer-events: none;
+    }
+
+    .forest-back {
+      bottom: 150px;
+      height: 250px;
+      opacity: 0.85;
+    }
+
+    .forest-front {
+      bottom: 60px;
+      height: 280px;
+      z-index: 5;
+    }
+
+    .tree {
+      position: absolute;
+      bottom: 0;
+      width: 30px;
+      height: 130px;
+      background: linear-gradient(to bottom, #4a2e16, #2e190d);
+      border-radius: 12px;
+    }
+
+    .tree::before,
+    .tree::after,
+    .tree .crown {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 58px solid transparent;
+      border-right: 58px solid transparent;
+    }
+
+    .tree::before {
+      bottom: 58px;
+      border-bottom: 100px solid var(--tree-dark);
+    }
+
+    .tree .crown {
+      bottom: 88px;
+      border-bottom: 92px solid var(--tree-mid);
+    }
+
+    .tree::after {
+      bottom: 112px;
+      border-bottom: 80px solid var(--tree-light);
+    }
+
+    .tree.small {
+      transform: scale(0.7);
+      transform-origin: bottom center;
+    }
+
+    .tree.medium {
+      transform: scale(0.9);
+      transform-origin: bottom center;
+    }
+
+    .tree.large {
+      transform: scale(1.15);
+      transform-origin: bottom center;
+    }
+
+    .grass {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 170px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08), transparent 8%),
+        linear-gradient(to bottom, #4f9d46 0%, #2f692b 55%, #204a20 100%);
+      clip-path: ellipse(78% 100% at 50% 100%);
+      z-index: 4;
+    }
+
+    .dance-floor {
+      position: absolute;
+      left: 50%;
+      bottom: 82px;
+      transform: translateX(-50%);
+      width: min(76vw, 720px);
+      height: 150px;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at center, rgba(255, 241, 183, 0.42), rgba(255, 217, 129, 0.14) 45%, rgba(78, 51, 22, 0.18) 78%, rgba(0, 0, 0, 0.08) 100%);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2) inset;
+      z-index: 6;
+    }
+
+    .bear-group {
+      position: absolute;
+      left: 50%;
+      bottom: 130px;
+      width: min(76vw, 720px);
+      height: 330px;
+      transform: translateX(-50%);
+      z-index: 8;
+    }
+
+    .bear {
+      --bear-scale: 1;
+      --dance-delay: 0s;
+      --shirt: #f25f5c;
+      --shirt-dark: #c63f3e;
+      position: absolute;
+      bottom: 0;
+      width: 160px;
+      height: 250px;
+      transform-origin: 50% 85%;
+      animation: dance 1.2s ease-in-out infinite;
+      animation-delay: var(--dance-delay);
+      filter: drop-shadow(0 10px 8px rgba(0,0,0,0.18));
+    }
+
+    .bear.one {
+      left: 80px;
+      --bear-scale: 0.95;
+      --dance-delay: -0.1s;
+      --shirt: #ff7b7b;
+      --shirt-dark: #d95d5d;
+    }
+
+    .bear.two {
+      left: 280px;
+      --bear-scale: 1.08;
+      --dance-delay: -0.45s;
+      --shirt: #ffd166;
+      --shirt-dark: #d0a74c;
+    }
+
+    .bear.three {
+      right: 90px;
+      --bear-scale: 1;
+      --dance-delay: -0.82s;
+      --shirt: #7bd389;
+      --shirt-dark: #4aa85e;
+    }
+
+    .bear .inner {
+      position: absolute;
+      inset: auto 0 0 0;
+      width: 100%;
+      height: 100%;
+      transform: scale(var(--bear-scale));
+      transform-origin: bottom center;
+    }
+
+    .shadow {
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      width: 100px;
+      height: 24px;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.28), rgba(0,0,0,0.02) 72%);
+      transform: translateX(-50%);
+      animation: shadowDance 1.2s ease-in-out infinite;
+      animation-delay: var(--dance-delay);
+    }
+
+    .body {
+      position: absolute;
+      left: 35px;
+      bottom: 42px;
+      width: 90px;
+      height: 108px;
+      border-radius: 48% 48% 44% 44%;
+      background: linear-gradient(to bottom, var(--bear-fur), var(--bear-fur-dark));
+    }
+
+    .belly {
+      position: absolute;
+      left: 16px;
+      top: 26px;
+      width: 58px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #deb38a, var(--bear-belly));
+    }
+
+    .shirt {
+      position: absolute;
+      left: 11px;
+      top: 42px;
+      width: 68px;
+      height: 42px;
+      border-radius: 16px 16px 18px 18px;
+      background: linear-gradient(to bottom, var(--shirt), var(--shirt-dark));
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,0.08);
+    }
+
+    .head {
+      position: absolute;
+      left: 32px;
+      bottom: 128px;
+      width: 96px;
+      height: 86px;
+      border-radius: 48%;
+      background: linear-gradient(to bottom, #865734, var(--bear-fur-dark));
+    }
+
+    .ear {
+      position: absolute;
+      top: -10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--bear-fur-dark);
+      box-shadow: inset 0 0 0 6px #9a6a44;
+    }
+
+    .ear.left { left: 10px; }
+    .ear.right { right: 10px; }
+
+    .face {
+      position: absolute;
+      left: 20px;
+      top: 24px;
+      width: 56px;
+      height: 42px;
+      border-radius: 50%;
+      background: #d4a479;
+    }
+
+    .eye {
+      position: absolute;
+      top: 14px;
+      width: 8px;
+      height: 10px;
+      border-radius: 50%;
